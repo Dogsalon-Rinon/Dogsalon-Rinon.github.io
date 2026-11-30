@@ -63,7 +63,7 @@ body { background: #F5FBFF; font-family: 'Quicksand', 'Zen Maru Gothic', sans-se
     </div>
 
     <p style="font-size:11px; color:#1A6FA8; margin-top:12px; text-align:center; font-weight:700;">📞 当日のご予約はお電話のみ承ります（<a href="tel:07085090326" style="color:inherit;font-weight:700;">070-8509-0326</a>）</p>
-    <p style="font-size:10px; color:#7AAAC0; margin-top:6px; text-align:center;">※目安の空き時間です。犬種・メニューにより異なります。土日祝は9:00・12:00・15:00のみのご案内です</p>
+    <p style="font-size:10px; color:#7AAAC0; margin-top:6px; text-align:center;">※目安の空き時間です。犬種・メニューにより異なります。土日祝は9:00・12:30・15:30のみのご案内です</p>
 
   </div>
 
@@ -218,11 +218,12 @@ body { background: #F5FBFF; font-family: 'Quicksand', 'Zen Maru Gothic', sans-se
           } else if (info.closed) {
             cell = '<span style="color:#DCE6EA;">×</span>';
           } else {
-            var hasSlot = (info.slots || []).some(function(s) { return s.indexOf(pad2(h) + ':') === 0; });
+            var slotHit = (info.slots || []).filter(function(s) { return s.indexOf(pad2(h) + ':') === 0; })[0];
+            var hasSlot = !!slotHit;
             if (hasSlot) { cell = '<span style="color:#1A6FA8; font-weight:700;">○</span>'; clickable = true; }
             else { cell = '<span style="color:#DCE6EA;">×</span>'; }
           }
-          rowsHtml += '<td onclick="' + (clickable ? 'selectSlot(\'' + dateStr + '\',\'' + pad2(h) + ':00\')' : '') + '" style="text-align:center; padding:8px 2px; border-bottom:1px solid #F1F7FB; font-size:15px;' + (clickable ? ' cursor:pointer;' : '') + '">' + cell + '</td>';
+          rowsHtml += '<td onclick="' + (clickable ? 'selectSlot(\'' + dateStr + '\',\'' + (slotHit || (pad2(h) + ':00')) + '\')' : '') + '" style="text-align:center; padding:8px 2px; border-bottom:1px solid #F1F7FB; font-size:15px;' + (clickable ? ' cursor:pointer;' : '') + '">' + cell + '</td>';
         });
         rowsHtml += '</tr>';
       }
