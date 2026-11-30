@@ -201,7 +201,7 @@ body { background: #F5FBFF; font-family: 'Quicksand', 'Zen Maru Gothic', sans-se
       var rowsHtml = '';
       for (var h = BUSINESS_START; h < BUSINESS_END; h++) {
         rowsHtml += '<tr>';
-        rowsHtml += '<td style="text-align:center; font-size:11px; color:#5A8FAA; padding:6px 2px; border-bottom:1px solid #F1F7FB; position:sticky; left:0; z-index:1; background:#fff; box-shadow:2px 0 3px rgba(120,150,180,0.12);">' + ((h === 12 || h === 15) ? (h + '時半') : (h + '時')) + '〜</td>';
+        rowsHtml += '<td style="text-align:center; font-size:11px; color:#5A8FAA; padding:6px 2px; border-bottom:1px solid #F1F7FB; position:sticky; left:0; z-index:1; background:#fff; box-shadow:2px 0 3px rgba(120,150,180,0.12);">' + h + '時〜</td>';
         dates.forEach(function(d) {
           var dateStr = fmt(d);
           var info = dayData[dateStr];
