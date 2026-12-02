@@ -197,7 +197,7 @@ body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #F0F7FF; co
 @media (max-width:640px) { .fl-row { grid-template-columns:1fr auto; } .fl-row .c2, .fl-row .c3 { grid-column:1; } }
 
 /* ===== 売上明細表 ===== */
-#salesOverlay, #followOverlay, #analysisOverlay, #slotOverlay, #notifyOverlay { display:none; position:fixed; inset:0; z-index:900; background:#F0F7FF; overflow:auto; }
+#salesOverlay, #followOverlay, #analysisOverlay, #genderOverlay, #campaignOverlay, #slotOverlay, #notifyOverlay { display:none; position:fixed; inset:0; z-index:900; background:#F0F7FF; overflow:auto; }
 .sales-top { position:sticky; top:0; z-index:2; background:#0C447C; color:#fff; padding:12px 20px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
 .sales-top h2 { font-size:17px; font-weight:700; margin-right:auto; }
 .sales-month { display:flex; align-items:center; gap:8px; }
@@ -326,6 +326,8 @@ table.sales-table td.num, table.sales-table th.num { text-align:right; white-spa
     <button class="btn btn-light" onclick="openNotify()">🔔 通知設定</button>
     <button class="btn btn-light" onclick="openSales()">💰 売上明細</button>
     <button class="btn btn-light" onclick="openAnalysis()">📈 分析</button>
+    <button class="btn btn-light" onclick="openGender()">🐕 性別統計</button>
+    <button class="btn btn-light" onclick="openCampaign()">🎯 キャンペーン分析</button>
     <button class="btn btn-light" onclick="openFollow()">🔔 フォロー・期限<span id="followCount"></span></button>
     <button class="btn btn-green" onclick="exportExcel()">📊 Excelエクスポート</button>
   </div>
@@ -920,6 +922,7 @@ function buildCustomers() {
       map[key].firstRowNum = r['__rowNum'];
       map[key].phone = phone || map[key].phone;
     }
+    if (String(r['住所'] || '').trim()) map[key].addrAny = String(r['住所']).trim();
     if (r['LINEユーザーID']) map[key].lineRegistered = true;
     if (r['LINEユーザーID']) map[key].lineUserId = String(r['LINEユーザーID']).trim();
     map[key].visits.push({
@@ -963,6 +966,7 @@ function buildCustomers() {
     } else {
       map[key].phone = phone || map[key].phone;
     }
+    if (String(r['住所'] || '').trim()) map[key].addrAny = String(r['住所']).trim();
     if (r['LINEユーザーID']) map[key].lineRegistered = true;
     if (r['LINEユーザーID']) map[key].lineUserId = String(r['LINEユーザーID']).trim();
     map[key].visits.push({
@@ -1003,6 +1007,7 @@ function buildCustomers() {
     a.mergedInfo.push({ key: mk, id: mergeIdByKey[mk], phone: b.phone });
     (b.mergedInfo || []).forEach(function(x) { a.mergedInfo.push(x); });
     if (!a.firstRowNum && b.firstRowNum) { a.profile = b.profile; a.firstRowNum = b.firstRowNum; }
+    if (!a.addrAny && b.addrAny) a.addrAny = b.addrAny;
     if (b.lineRegistered) a.lineRegistered = true;
     if (!a.lineUserId && b.lineUserId) a.lineUserId = b.lineUserId;
     delete map[mk];
@@ -1016,6 +1021,11 @@ function buildCustomers() {
   });
 
   // 来店履歴を日付順に並べる
+  // 住所：カルテに使う行（最新の初回行）が空でも、同じ顧客の別の行に住所が入っていれば、それを表示する
+  Object.keys(map).forEach(function(mk) {
+    var c = map[mk];
+    if (c.profile && !String(c.profile['住所'] || '').trim() && c.addrAny) c.profile['住所'] = c.addrAny;
+  });
   customers = Object.values(map).map(function(c) {
     c.visits.sort(function(a, b) { return new Date(a.date) - new Date(b.date); });
     // 常連さんが「初回予約」のフォームから入れてきた来店は、新規ではなくリピートとして扱う
@@ -3469,6 +3479,139 @@ function renderToday() {
   ['todaySide', 'todayWelcome'].forEach(function(id) { var el = document.getElementById(id); if (el) el.innerHTML = h; });
 }
 
+// ===== 性別統計 =====
+function openGender() { document.getElementById('genderOverlay').style.display = 'block'; renderGender(); }
+function closeGender() { document.getElementById('genderOverlay').style.display = 'none'; }
+function genderInfo(c) {
+  var g = String(((c.profile || {})['性別']) || '');
+  var sex = g.indexOf('オス') !== -1 ? 'オス' : (g.indexOf('メス') !== -1 ? 'メス' : '不明');
+  var fixed = (g.indexOf('去勢済') !== -1 || g.indexOf('避妊済') !== -1) ? 1 : ((g.indexOf('未去勢') !== -1 || g.indexOf('未避妊') !== -1) ? 0 : -1);
+  return { sex: sex, fixed: fixed };
+}
+function renderGender() {
+  var today = ymd(new Date());
+  var st = { 'オス': { n: 0, fix: 0, unfix: 0, visits: 0 }, 'メス': { n: 0, fix: 0, unfix: 0, visits: 0 }, '不明': { n: 0, fix: 0, unfix: 0, visits: 0 } };
+  var byBreed = {};
+  (customers || []).forEach(function(c) {
+    var gi = genderInfo(c), o = st[gi.sex];
+    o.n++; if (gi.fixed === 1) o.fix++; else if (gi.fixed === 0) o.unfix++;
+    var vis = c.visits.filter(function(v) { var d = ymd(v.date); return !visitCancelled(v) && d && d <= today && String(v.status || '').indexOf('✅') !== -1; }).length;
+    o.visits += vis;
+    var b = String((c.profile || {})['犬種'] || '不明') || '不明';
+    if (!byBreed[b]) byBreed[b] = { 'オス': 0, 'メス': 0, '不明': 0 };
+    byBreed[b][gi.sex]++;
+  });
+  var total = st['オス'].n + st['メス'].n + st['不明'].n;
+  var known = st['オス'].n + st['メス'].n;
+  var pct = function(a, b) { return b ? Math.round(a / b * 100) + '%' : '-'; };
+  var row = function(lb, o) {
+    return '<tr><td>' + lb + '</td><td class="num">' + o.n + '頭</td><td class="num">' + pct(o.n, known) + '</td><td class="num">' + o.fix + '頭（' + pct(o.fix, o.n) + '）</td><td class="num">' + o.unfix + '頭</td><td class="num">' + o.visits + '回</td></tr>';
+  };
+  var h = '<div class="sales-box"><h3>🐕 登録されているワンちゃん　<b>' + total + '頭</b></h3>' +
+    '<div style="margin:8px 0 12px;">' + anBars([{ l: 'オス', v: st['オス'].n }, { l: 'メス', v: st['メス'].n }].concat(st['不明'].n ? [{ l: '不明', v: st['不明'].n }] : []), function(r) { return r.v + '頭（' + pct(r.v, total) + '）'; }) + '</div>' +
+    '<table class="sales-table"><thead><tr><th>性別</th><th class="num">頭数</th><th class="num">割合</th><th class="num">去勢・避妊済み</th><th class="num">未去勢・未避妊</th><th class="num">来店回数</th></tr></thead><tbody>' +
+    row('オス', st['オス']) + row('メス', st['メス']) + (st['不明'].n ? row('不明', st['不明']) : '') +
+    '</tbody></table>' +
+    '<div style="font-size:11px;color:#7AAAC0;margin-top:6px;">※カルテ（飼い主名＋犬名）ごとに1頭と数えています。来店回数は、承認済みで今日までの予約です。</div></div>';
+  var breeds = Object.keys(byBreed).sort(function(a, b) { var x = byBreed[a], y = byBreed[b]; return (y['オス'] + y['メス'] + y['不明']) - (x['オス'] + x['メス'] + x['不明']); });
+  h += '<div class="sales-box"><h3>犬種ごとの性別</h3><table class="sales-table"><thead><tr><th>犬種</th><th class="num">オス</th><th class="num">メス</th><th class="num">不明</th><th class="num">計</th></tr></thead><tbody>' +
+    breeds.map(function(b) { var x = byBreed[b]; return '<tr><td>' + salesEsc(b) + '</td><td class="num">' + x['オス'] + '</td><td class="num">' + x['メス'] + '</td><td class="num">' + (x['不明'] || '') + '</td><td class="num"><b>' + (x['オス'] + x['メス'] + x['不明']) + '</b></td></tr>'; }).join('') +
+    '</tbody></table></div>';
+  document.getElementById('genderContent').innerHTML = h;
+}
+
+// ===== キャンペーン分析（売上の内訳から、キャンペーンごとに集計） =====
+var campState = { period: 'all' };
+function openCampaign() {
+  document.getElementById('campaignOverlay').style.display = 'block';
+  if (salesState.sales === null || salesState.sales === undefined) {
+    var cached = readSalesCache();
+    if (cached) salesState.sales = cached;
+  }
+  if (salesState.sales !== null && salesState.sales !== undefined) renderCampaign();
+  else document.getElementById('campaignContent').innerHTML = '<div class="loading"><div class="spinner"></div>売上を読み込み中...</div>';
+  var ind = document.getElementById('campLoading');
+  if (ind) ind.textContent = '最新の内容に更新中…';
+  fetchSalesFromServer().then(function() { if (ind) ind.textContent = ''; renderCampaign(); })
+    .catch(function(err) {
+      if (ind) ind.textContent = '';
+      if (salesState.sales === null || salesState.sales === undefined) salesState.sales = [];
+      renderCampaign();
+    });
+}
+function closeCampaign() { document.getElementById('campaignOverlay').style.display = 'none'; }
+function setCampPeriod(p) { campState.period = p; renderCampaign(); }
+// 内訳の1行が、どのキャンペーンかを判定する（該当しなければnull）
+function campaignOfItem(it) {
+  var n = String(it.name || ''), pr = Number(it.price) || 0, m;
+  if (n.indexOf('冬のうるおい') !== -1) return { key: '冬のうるおいケア', kind: 'add', sub: n.replace(/^冬のうるおい\s*/, '').replace(/^（|）$/g, '') || n };
+  if (n.indexOf('友達割') !== -1) return { key: '友達割', kind: 'mark', sub: '' };
+  if (pr < 0) {
+    if (n === 'プレ' || n.indexOf('プレオープン') !== -1) return { key: 'プレオープン価格（半額）', kind: 'disc', sub: '' };
+    m = n.match(/^(初回)?\s*(\d+)\s*%/);
+    if (m) return { key: (m[1] ? '初回' : '') + m[2] + '%OFF', kind: 'disc', sub: /ケア除く/.test(n) ? 'ケア除く' : '' };
+    return { key: '割引：' + n, kind: 'disc', sub: '' };
+  }
+  return null;
+}
+function renderCampaign() {
+  var today = ymd(new Date());
+  var now = new Date(), y = now.getFullYear(), mo = now.getMonth() + 1;
+  var pad = function(n) { return ('0' + n).slice(-2); };
+  var thisM = y + '-' + pad(mo), pd = new Date(y, mo - 2, 1), lastM = pd.getFullYear() + '-' + pad(pd.getMonth() + 1);
+  var d30 = new Date(now.getTime() - 30 * 86400000), from30 = ymd(d30);
+  var inPeriod = function(d) {
+    if (campState.period === 'this') return d.indexOf(thisM) === 0;
+    if (campState.period === 'last') return d.indexOf(lastM) === 0;
+    if (campState.period === '30') return d >= from30;
+    return true;
+  };
+  var rows = (salesState.sales || []).filter(function(s) { var d = String(s.date || ''); return d && d <= today && inPeriod(d) && (Number(s.total) || 0) > 0; });
+  var futureN = (salesState.sales || []).filter(function(s) { return String(s.date || '') > today; }).length;
+  var camps = {};
+  rows.forEach(function(s) {
+    var seen = {};
+    (s.items || []).forEach(function(it) {
+      var c = campaignOfItem(it);
+      if (!c) return;
+      if (!camps[c.key]) camps[c.key] = { key: c.key, kind: c.kind, rows: [], amount: 0, subs: {}, owners: {}, first: '9999', last: '0000' };
+      var o = camps[c.key];
+      if (!seen[c.key]) { seen[c.key] = 1; o.rows.push(s); o.owners[(s.owner || '') + '|' + (s.dog || '')] = 1; if (s.date < o.first) o.first = s.date; if (s.date > o.last) o.last = s.date; }
+      var pr = Number(it.price) || 0;
+      o.amount += (c.kind === 'disc' ? -pr : (c.kind === 'add' ? pr : 0));
+      if (c.sub !== undefined && c.kind !== 'mark') { var sk = c.sub || '（そのまま）'; if (!o.subs[sk]) o.subs[sk] = { n: 0, amt: 0 }; o.subs[sk].n++; o.subs[sk].amt += (c.kind === 'disc' ? -pr : pr); }
+    });
+  });
+  var list = Object.keys(camps).map(function(k) { return camps[k]; }).sort(function(a, b) { return b.rows.length - a.rows.length; });
+  var avg = function(arr) { return arr.length ? arr.reduce(function(t, r) { return t + (Number(r.total) || 0); }, 0) / arr.length : 0; };
+  var pbtn = function(k, lb) { return '<button class="btn ' + (campState.period === k ? 'btn-primary' : 'btn-light') + ' btn-sm" onclick="setCampPeriod(\'' + k + '\')">' + lb + '</button> '; };
+  var h = '<div style="margin-bottom:12px;">' + pbtn('all', '全期間') + pbtn('this', '今月') + pbtn('last', '先月') + pbtn('30', '直近30日') + '</div>';
+  h += '<div class="sales-box"><h3>📊 来店 <b>' + rows.length + '件</b>　平均客単価 <b>' + yen(avg(rows)) + '</b></h3><div style="font-size:11px;color:#7AAAC0;">この期間の売上記録（金額が入っているもの）が対象です' + (futureN ? '。日付が今日より先の記録 ' + futureN + '件は除いています' : '') + '。</div></div>';
+  if (!list.length) h += '<div style="text-align:center;color:#7AAAC0;padding:20px;">この期間にキャンペーン・割引を使った売上はありません</div>';
+  list.forEach(function(o) {
+    var win = rows.filter(function(r) { return r.date >= o.first && r.date <= o.last; });
+    var inSet = {}; o.rows.forEach(function(r) { inSet[r.id] = 1; });
+    var others = win.filter(function(r) { return !inSet[r.id]; });
+    var rate = win.length ? Math.round(o.rows.length / win.length * 100) : 0;
+    var icon = o.kind === 'add' ? '🎁' : (o.kind === 'disc' ? '🏷️' : '🤝');
+    var amtLabel = o.kind === 'add' ? 'キャンペーンの売上' : (o.kind === 'disc' ? '値引き額の合計' : '');
+    var subKeys = Object.keys(o.subs);
+    h += '<div class="sales-box"><h3>' + icon + ' ' + salesEsc(o.key) + '　<b>' + o.rows.length + '件</b>　<span style="font-size:11px;font-weight:400;color:#7AAAC0;">' + salesEsc(o.first.replace(/-/g, '/')) + ' 〜 ' + salesEsc(o.last.replace(/-/g, '/')) + '</span></h3>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0;">' +
+        (amtLabel ? '<div class="sales-card"><div class="lb">' + amtLabel + '</div><div class="vl" style="font-size:18px;">' + yen(o.amount) + '</div><div class="sub">1件あたり ' + yen(o.rows.length ? o.amount / o.rows.length : 0) + '</div></div>' : '') +
+        '<div class="sales-card"><div class="lb">使った頭数</div><div class="vl" style="font-size:18px;">' + Object.keys(o.owners).length + '頭</div></div>' +
+        '<div class="sales-card"><div class="lb">利用の割合</div><div class="vl" style="font-size:18px;">' + rate + '%</div><div class="sub">同じ期間の来店 ' + win.length + '件中</div></div>' +
+        '<div class="sales-card"><div class="lb">使った人の客単価</div><div class="vl" style="font-size:18px;">' + yen(avg(o.rows)) + '</div><div class="sub">使わなかった人 ' + (others.length ? yen(avg(others)) : '-') + '</div></div>' +
+      '</div>' +
+      (subKeys.length > 1 || (subKeys.length === 1 && subKeys[0] !== '（そのまま）') ? '<table class="sales-table"><thead><tr><th>内容</th><th class="num">件数</th><th class="num">金額</th></tr></thead><tbody>' + subKeys.sort(function(a, b) { return o.subs[b].n - o.subs[a].n; }).map(function(k) { return '<tr><td>' + salesEsc(k) + '</td><td class="num">' + o.subs[k].n + '件</td><td class="num">' + yen(o.subs[k].amt) + '</td></tr>'; }).join('') + '</tbody></table>' : '') +
+      '<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12px;color:#1A6FA8;">利用した方の一覧</summary><table class="sales-table"><thead><tr><th>来店日</th><th>お客様／ワンちゃん</th><th class="num">お会計</th></tr></thead><tbody>' +
+        o.rows.slice().sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); }).map(function(r) { return '<tr><td>' + salesEsc(String(r.date).replace(/-/g, '/')) + '</td><td>' + salesEsc(r.owner) + ' 様／' + salesEsc(r.dog) + '</td><td class="num">' + yen(r.total) + '</td></tr>'; }).join('') +
+      '</tbody></table></details></div>';
+  });
+  h += '<div style="font-size:11px;color:#7AAAC0;line-height:1.7;">※売上の内訳に入っている名前（冬のうるおい／〇%割引／初回〇%割引／プレ／友達割）で自動的に分けています。1回のお会計で複数のキャンペーンを使った場合は、それぞれに数えます。「利用の割合」は、そのキャンペーンの最初〜最後の利用日の間の来店に対する割合です。</div>';
+  document.getElementById('campaignContent').innerHTML = h;
+}
+
 // ===== 分析 =====
 var analysisState = { dormant: 120 };
 function openAnalysis() { document.getElementById('analysisOverlay').style.display = 'block'; renderAnalysis(); }
@@ -4214,7 +4357,7 @@ function saveBodyNow(uid) {
 (function() {
   var stack = [], skip = 0, raw = {};
   var defs = [
-    ['openSales', 'closeSales'], ['openSlots', 'closeSlots'], ['openNotify', 'closeNotify'], ['openFollow', 'closeFollow'], ['openAnalysis', 'closeAnalysis'],
+    ['openSales', 'closeSales'], ['openSlots', 'closeSlots'], ['openNotify', 'closeNotify'], ['openFollow', 'closeFollow'], ['openAnalysis', 'closeAnalysis'], ['openGender', 'closeGender'], ['openCampaign', 'closeCampaign'],
     ['openSaleEdit', 'closeSaleEdit'], ['openFollowSend', 'closeFollowSend'], ['openMergeDialog', 'closeMergeDialog'],
     ['openReschedule', 'closeReschedule'], ['openCancelVisit', 'closeCancelVisit'],
     ['openPhoneReserve', 'closePhoneReserve'], ['openBlockSlot', 'closeBlockSlot']
@@ -4257,6 +4400,20 @@ function saveBodyNow(uid) {
     <button class="btn btn-primary btn-sm" onclick="closeAnalysis()">✕ 閉じる</button>
   </div>
   <div class="sales-body"><div id="analysisContent"></div></div>
+</div>
+<div id="genderOverlay">
+  <div class="sales-top">
+    <h2>🐕 性別統計</h2>
+    <button class="btn btn-primary btn-sm" onclick="closeGender()">✕ 閉じる</button>
+  </div>
+  <div class="sales-body"><div id="genderContent"></div></div>
+</div>
+<div id="campaignOverlay">
+  <div class="sales-top">
+    <h2>🎯 キャンペーン分析 <span id="campLoading" style="font-size:11px;font-weight:400;color:#B3D9F5;"></span></h2>
+    <button class="btn btn-primary btn-sm" onclick="closeCampaign()">✕ 閉じる</button>
+  </div>
+  <div class="sales-body"><div id="campaignContent"></div></div>
 </div>
 <div id="followOverlay">
   <div class="sales-top">
