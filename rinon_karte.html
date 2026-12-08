@@ -47,6 +47,13 @@ body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #F0F7FF; co
 .btn-light { background: #E8F4FC; color: #1A6FA8; }
 .btn-green { background: #2EA87E; color: white; }
 .btn-sm { padding: 5px 12px; font-size: 11px; }
+/* 閉じるボタン（やわらかい丸いデザイン） */
+.btn-close-pill { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border:none; border-radius:999px; background:#EAF3FB; color:#4A7FA8; font-size:12px; font-weight:700; font-family:inherit; cursor:pointer; transition:background .18s, transform .18s; }
+.btn-close-pill:hover { background:#D8EAF8; color:#1A6FA8; }
+.btn-close-pill:active { transform:scale(.96); }
+.x-close { width:32px; height:32px; flex:none; display:inline-flex; align-items:center; justify-content:center; border:none; border-radius:50%; background:#EAF3FB; color:#6C9BBE; font-size:18px; line-height:1; font-family:inherit; cursor:pointer; transition:background .18s, color .18s, transform .18s; }
+.x-close:hover { background:#D8EAF8; color:#1A6FA8; }
+.x-close:active { transform:scale(.92); }
 
 .main { display: grid; grid-template-columns: 320px 1fr; min-height: calc(100vh - 60px); }
 
@@ -438,7 +445,7 @@ function openPhoto(fid, uid) {
     ov = document.createElement('div');
     ov.id = 'photoLightbox';
     ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;flex-direction:column;';
-    ov.innerHTML = '<div style="position:absolute;top:10px;right:14px;color:#fff;font-size:30px;cursor:pointer;padding:6px 12px;" onclick="closePhoto()">×</div>' +
+    ov.innerHTML = '<div style="position:absolute;top:14px;right:14px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,0.18);color:#fff;font-size:20px;cursor:pointer;" onclick="closePhoto()">✕</div>' +
       '<div id="photoPrev" style="position:absolute;left:6px;top:50%;transform:translateY(-50%);color:#fff;font-size:44px;cursor:pointer;padding:10px;user-select:none;" onclick="stepPhoto(-1)">‹</div>' +
       '<div id="photoNext" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);color:#fff;font-size:44px;cursor:pointer;padding:10px;user-select:none;" onclick="stepPhoto(1)">›</div>' +
       '<img id="photoLightboxImg" style="max-width:94vw;max-height:86vh;object-fit:contain;border-radius:6px;">' +
@@ -1877,7 +1884,7 @@ loadData();
   <div style="background:white; border-radius:16px; padding:24px; max-width:460px; width:100%; max-height:90vh; overflow-y:auto;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
       <div style="font-size:16px; font-weight:700; color:#0C447C;">✏️ 情報を編集</div>
-      <button onclick="closeProfileEdit()" style="background:none; border:none; font-size:20px; color:#7AAAC0; cursor:pointer; line-height:1;">×</button>
+      <button onclick="closeProfileEdit()" class="x-close" aria-label="閉じる">✕</button>
     </div>
     <div id="pe-sub" style="font-size:11px;color:#7AAAC0;margin-bottom:12px;line-height:1.6;"></div>
     <div id="pe-fields"></div>
@@ -1889,7 +1896,7 @@ loadData();
   <div style="background:white; border-radius:16px; padding:24px; max-width:460px; width:100%; max-height:90vh; overflow-y:auto;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
       <div style="font-size:16px; font-weight:700; color:#0C447C;">➕ 予約を追加（口頭・電話・来店時）</div>
-      <button onclick="closePhoneReserve()" style="background:none; border:none; font-size:20px; color:#7AAAC0; cursor:pointer; line-height:1;">×</button>
+      <button onclick="closePhoneReserve()" class="x-close" aria-label="閉じる">✕</button>
     </div>
 
     <div style="background:#EAF6EE; border-radius:8px; padding:10px 12px; font-size:12px; line-height:1.7; color:#2E6B45; margin-bottom:12px;">
@@ -2338,7 +2345,7 @@ function submitBlockSlot() {
   <div style="background:white; border-radius:16px; padding:24px; max-width:400px; width:100%; max-height:90vh; overflow-y:auto;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
       <div style="font-size:16px; font-weight:700; color:#C06060;">🚫 予約不可にする</div>
-      <button onclick="closeBlockSlot()" style="background:none; border:none; font-size:20px; color:#7AAAC0; cursor:pointer; line-height:1;">×</button>
+      <button onclick="closeBlockSlot()" class="x-close" aria-label="閉じる">✕</button>
     </div>
     <p style="font-size:11px; color:#7AAAC0; margin-bottom:16px; line-height:1.7;">指定した日時をGoogleカレンダーに登録し、オンライン予約でその時間帯を選べないようにします。私用や急な休みなどにお使いください。</p>
 
@@ -2378,7 +2385,7 @@ function submitBlockSlot() {
   <div style="background:white; border-radius:16px; padding:24px; max-width:400px; width:100%; max-height:90vh; overflow-y:auto;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
       <div style="font-size:16px; font-weight:700; color:#0C447C;">📅 日時を変更する</div>
-      <button onclick="closeReschedule()" style="background:none; border:none; font-size:20px; color:#7AAAC0; cursor:pointer; line-height:1;">×</button>
+      <button onclick="closeReschedule()" class="x-close" aria-label="閉じる">✕</button>
     </div>
     <p id="rs-current" style="font-size:12px; color:#7AAAC0; margin-bottom:16px;"></p>
 
@@ -2418,7 +2425,7 @@ function submitBlockSlot() {
   <div style="background:white; border-radius:16px; padding:24px; max-width:400px; width:100%; max-height:90vh; overflow-y:auto;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
       <div style="font-size:16px; font-weight:700; color:#C06060;">❌ 予約をキャンセルする</div>
-      <button onclick="closeCancelVisit()" style="background:none; border:none; font-size:20px; color:#7AAAC0; cursor:pointer; line-height:1;">×</button>
+      <button onclick="closeCancelVisit()" class="x-close" aria-label="閉じる">✕</button>
     </div>
     <p id="cv-current" style="font-size:12px; color:#7AAAC0; margin-bottom:16px;"></p>
     <p style="font-size:12px; color:#C06060; margin-bottom:16px;">この操作は元に戻せません。Googleカレンダーの予定も削除されます。</p>
@@ -4521,28 +4528,28 @@ function saveBodyNow(uid) {
 <div id="analysisOverlay">
   <div class="sales-top">
     <h2>📈 分析</h2>
-    <button class="btn btn-primary btn-sm" onclick="closeAnalysis()">✕ 閉じる</button>
+    <button class="btn-close-pill" onclick="closeAnalysis()">✕ 閉じる</button>
   </div>
   <div class="sales-body"><div id="analysisContent"></div></div>
 </div>
 <div id="genderOverlay">
   <div class="sales-top">
     <h2>🐕 性別統計</h2>
-    <button class="btn btn-primary btn-sm" onclick="closeGender()">✕ 閉じる</button>
+    <button class="btn-close-pill" onclick="closeGender()">✕ 閉じる</button>
   </div>
   <div class="sales-body"><div id="genderContent"></div></div>
 </div>
 <div id="campaignOverlay">
   <div class="sales-top">
     <h2>🎯 キャンペーン分析 <span id="campLoading" style="font-size:11px;font-weight:400;color:#B3D9F5;"></span></h2>
-    <button class="btn btn-primary btn-sm" onclick="closeCampaign()">✕ 閉じる</button>
+    <button class="btn-close-pill" onclick="closeCampaign()">✕ 閉じる</button>
   </div>
   <div class="sales-body"><div id="campaignContent"></div></div>
 </div>
 <div id="followOverlay">
   <div class="sales-top">
     <h2>🔔 フォロー・期限</h2>
-    <button class="btn btn-primary btn-sm" onclick="closeFollow()">✕ 閉じる</button>
+    <button class="btn-close-pill" onclick="closeFollow()">✕ 閉じる</button>
   </div>
   <div class="sales-body"><div id="followContent"></div></div>
 </div>
@@ -4560,7 +4567,7 @@ function saveBodyNow(uid) {
 <div id="notifyOverlay">
   <div class="sales-top">
     <h2>🔔 通知設定</h2>
-    <button class="btn btn-primary btn-sm" onclick="closeNotify()">✕ 閉じる</button>
+    <button class="btn-close-pill" onclick="closeNotify()">✕ 閉じる</button>
   </div>
   <div class="sales-body" style="max-width:560px;">
     <div class="ncard">
@@ -4591,7 +4598,7 @@ function saveBodyNow(uid) {
 <div id="slotOverlay">
   <div class="sales-top">
     <h2>📅 満員・休業の設定</h2>
-    <button class="btn btn-primary btn-sm" onclick="closeSlots()">✕ 閉じる</button>
+    <button class="btn-close-pill" onclick="closeSlots()">✕ 閉じる</button>
   </div>
   <div class="sales-body" style="max-width:560px;">
     <div style="background:#fff; border:1px solid #D0E8F8; border-radius:14px; padding:18px; margin-bottom:14px;">
@@ -4630,7 +4637,7 @@ function saveBodyNow(uid) {
     </div>
     <button class="btn btn-light btn-sm no-print" onclick="toggleSalesAdd()">＋ 手入力で追加</button>
     <button class="btn btn-light btn-sm no-print" onclick="printSales()">🖨️ 印刷</button>
-    <button class="btn btn-primary btn-sm no-print" onclick="closeSales()">✕ 閉じる</button>
+    <button class="btn-close-pill no-print" onclick="closeSales()">✕ 閉じる</button>
   </div>
   <div class="sales-body">
     <div class="sales-add" id="salesAddBox">
