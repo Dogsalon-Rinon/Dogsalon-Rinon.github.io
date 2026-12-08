@@ -19,6 +19,9 @@ body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #F0F7FF; co
 .hb-group { display:flex; gap:6px; padding:5px; border-radius:16px; background:rgba(255,255,255,0.09); border:1px solid rgba(255,255,255,0.14); }
 .hb { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:64px; padding:8px 10px 7px; border:none; border-radius:12px; background:transparent; color:#EAF5FF; font-size:11px; font-weight:600; font-family:inherit; cursor:pointer; line-height:1.2; white-space:nowrap; transition:background .18s, transform .18s; }
 .hb .ic { width:32px; height:32px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:17px; background:rgba(255,255,255,0.16); transition:background .18s; }
+.hb.busy { pointer-events:none; opacity:.85; }
+.hb.busy .ic { animation:hbspin .8s linear infinite; }
+@keyframes hbspin { to { transform:rotate(360deg); } }
 .hb:hover { background:rgba(255,255,255,0.14); transform:translateY(-1px); }
 .hb:active { transform:translateY(0); }
 .hb.hb-blue .ic { background:linear-gradient(135deg,#5DBAEC,#2F8FD0); }
@@ -356,7 +359,7 @@ table.sales-table td.num, table.sales-table th.num { text-align:right; white-spa
   </div>
   <div class="header-right"><div class="hb-wrap">
     <div class="hb-group">
-      <button class="hb hb-blue" onclick="loadData()"><span class="ic">🔄</span>データ更新</button>
+      <button class="hb hb-blue" id="refreshBtn" onclick="refreshData()"><span class="ic">🔄</span><span class="hb-label">データ更新</span></button>
       <button class="hb hb-amber" onclick="openSlots()"><span class="ic">📅</span>満員・休業</button>
       <button class="hb hb-violet" onclick="openNotify()"><span class="ic">🔔</span>通知設定</button>
     </div>
@@ -815,6 +818,29 @@ function sheetUrl(id, gid) {
   return `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}&_=` + Date.now();
 }
 
+// データ更新ボタン：押したことがわかるように、回転・「更新中…」・完了のお知らせを出す
+function refreshData() {
+  var b = document.getElementById('refreshBtn');
+  if (b && b.classList.contains('busy')) return;
+  var lb = b ? b.querySelector('.hb-label') : null;
+  if (b) b.classList.add('busy');
+  if (lb) lb.textContent = '更新中…';
+  try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  loadData();
+  var t0 = Date.now();
+  var iv = setInterval(function() {
+    var done = firstDataRaw !== null && repeatDataRaw !== null;
+    if (done || Date.now() - t0 > 20000) {
+      clearInterval(iv);
+      if (b) b.classList.remove('busy');
+      if (lb) lb.textContent = 'データ更新';
+      var d = new Date();
+      var hm = d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
+      if (done) salesToast('✅ 更新しました（' + hm + '）');
+      else salesToast('更新に時間がかかっています。電波を確認してください');
+    }
+  }, 200);
+}
 function loadData() {
   document.getElementById('customerList').innerHTML = '<div class="loading"><div class="spinner"></div>データを読み込み中...</div>';
   firstDataRaw = null;
