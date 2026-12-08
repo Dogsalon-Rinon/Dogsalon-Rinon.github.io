@@ -30,11 +30,16 @@ body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #F0F7FF; co
 .hb.hb-excel .ic { background:rgba(255,255,255,0.22); }
 .hb.hb-excel:hover { background:linear-gradient(135deg,#34B589,#27956F); }
 @media (max-width:640px) {
+  .header { padding:12px 14px; gap:8px; }
   .header-right { width:100%; }
-  .hb-wrap { width:100%; gap:8px; }
-  .hb-group { flex:1 1 auto; justify-content:space-around; }
-  .hb { min-width:0; flex:1; padding:7px 4px 6px; font-size:10px; }
-  .hb .ic { width:30px; height:30px; font-size:16px; }
+  .hb-wrap { width:100%; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .hb-group { display:contents; }
+  .hb { min-width:0; padding:7px 2px 6px; font-size:10px; gap:3px; border-radius:12px; background:rgba(255,255,255,0.09); border:1px solid rgba(255,255,255,0.12); }
+  .hb .ic { width:28px; height:28px; font-size:15px; border-radius:9px; }
+  .hb.hb-excel { grid-column:1 / -1; flex-direction:row; gap:8px; padding:6px; font-size:12px; box-shadow:none; border-color:transparent; }
+  .hb.hb-excel .ic { width:26px; height:26px; font-size:14px; }
+  #followCount { display:block; font-size:9px; opacity:.85; margin-top:-2px; }
+}
 }
 .btn { padding: 8px 16px; border-radius: 20px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
 .btn:hover { opacity: 0.85; }
@@ -355,7 +360,7 @@ table.sales-table td.num, table.sales-table th.num { text-align:right; white-spa
       <button class="hb hb-amber" onclick="openCampaign()"><span class="ic">🎯</span>キャンペーン</button>
     </div>
     <div class="hb-group">
-      <button class="hb hb-violet" onclick="openFollow()"><span class="ic">📩</span>フォロー・期限<span id="followCount"></span></button>
+      <button class="hb hb-violet" onclick="openFollow()"><span class="ic">📩</span>フォロー期限<span id="followCount"></span></button>
     </div>
     <button class="hb hb-excel" onclick="exportExcel()"><span class="ic">📊</span>Excel出力</button>
   </div>
