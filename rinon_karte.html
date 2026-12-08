@@ -3518,6 +3518,7 @@ function openProfileEdit(idx) {
   var medical = p['病歴・現在の治療（選択肢）必須 '] || p['病歴・現在の治療'] || '';
   document.getElementById('pe-sub').innerHTML = salesEsc(c.owner) + ' 様 ／ 🐾' + salesEsc(c.dog) + '<br>空欄のままの項目は、そのまま空欄で保存されます。';
   document.getElementById('pe-fields').innerHTML =
+    row('飼い主さまのお名前', inp('pe-owner', c.owner)) +
     row('ワンちゃんの名前', inp('pe-dog', c.dog)) +
     row('飼い主ふりがな', inp('pe-yomi', p['飼い主ふりがな'], 'ひらがな')) +
     row('犬種', peSelectHtml('pe-breed', 'pr-breed', p['犬種'] || '')) +
@@ -3541,15 +3542,15 @@ function saveProfileEdit() {
   var birth = g('pe-birth'), bm = birth.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   var birthText = bm ? bm[1] + '年' + parseInt(bm[2], 10) + '月' + parseInt(bm[3], 10) + '日' : '';
   var want = {
-    'ワンちゃんのお名前': g('pe-dog'), '飼い主ふりがな': g('pe-yomi'), '犬種': g('pe-breed'), 'ミックス詳細': g('pe-mix'), '体重': g('pe-weight'),
+    '飼い主さまのお名前': g('pe-owner'), 'ワンちゃんのお名前': g('pe-dog'), '飼い主ふりがな': g('pe-yomi'), '犬種': g('pe-breed'), 'ミックス詳細': g('pe-mix'), '体重': g('pe-weight'),
     '性別': g('pe-gender'), 'ワンちゃんの生年月日': birthText, '毛の色': g('pe-color'), '家でのふだんの性格': g('pe-pers'),
     '病歴・現在の治療（選択肢）必須 ': g('pe-med'), 'メールアドレス': g('pe-mail')
   };
-  var cur = function(k) { return String(k === 'ワンちゃんのお名前' ? (c.dog || '') : (k === 'ワンちゃんの生年月日' ? (p['ワンちゃんの生年月日'] || p['生年月日'] || '') : (p[k] || ''))).trim(); };
+  var cur = function(k) { return String(k === '飼い主さまのお名前' ? (c.owner || '') : k === 'ワンちゃんのお名前' ? (c.dog || '') : (k === 'ワンちゃんの生年月日' ? (p['ワンちゃんの生年月日'] || p['生年月日'] || '') : (p[k] || ''))).trim(); };
   var fields = {}, n = 0;
   Object.keys(want).forEach(function(k) { if (want[k] !== cur(k)) { fields[k] = want[k]; n++; } });
   var er = document.getElementById('pe-error');
-  if (!want['ワンちゃんのお名前']) { er.textContent = 'ワンちゃんの名前は空にできません'; er.style.display = 'block'; return; }
+  if (!want['ワンちゃんのお名前'] || !want['飼い主さまのお名前']) { er.textContent = '飼い主さまとワンちゃんの名前は空にできません'; er.style.display = 'block'; return; }
   if (!n) { closeProfileEdit(); return; }
   var b = document.getElementById('pe-save'); b.disabled = true; b.textContent = '保存中…';
   var q = new URLSearchParams();
