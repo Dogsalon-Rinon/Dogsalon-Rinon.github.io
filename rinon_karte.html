@@ -43,13 +43,24 @@ body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #F0F7FF; co
   .hb.hb-excel .ic { width:26px; height:26px; font-size:14px; }
   #followCount { display:block; font-size:9px; opacity:.85; margin-top:-2px; }
 }
-}
 .btn { padding: 8px 16px; border-radius: 20px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
 .btn:hover { opacity: 0.85; }
 .btn-primary { background: #1A6FA8; color: white; }
 .btn-light { background: #E8F4FC; color: #1A6FA8; }
 .btn-green { background: #2EA87E; color: white; }
 .btn-sm { padding: 5px 12px; font-size: 11px; }
+/* ボタン全体をやわらかい見た目に */
+.btn { font-family: inherit; letter-spacing: 0.02em; transition: background .18s, box-shadow .18s, transform .18s, opacity .2s; }
+.btn:hover { opacity: 1; transform: translateY(-1px); }
+.btn:active { transform: translateY(0) scale(.97); }
+.btn-light { background: #EEF6FD; border: 1px solid #D3E8F8; }
+.btn-light:hover { background: #E1F0FB; box-shadow: 0 2px 8px rgba(26,111,168,0.12); }
+.btn-primary { background: linear-gradient(135deg,#2F8FD0,#1A6FA8); box-shadow: 0 2px 8px rgba(26,111,168,0.25); }
+.btn-primary:hover { box-shadow: 0 3px 12px rgba(26,111,168,0.35); }
+.btn[disabled] { transform: none; box-shadow: none; }
+/* 「顧客一覧に戻る」 */
+.back-to-list { display:inline-flex; align-items:center; gap:8px; padding:5px 14px 5px 6px !important; font-size:12px !important; border-radius:999px !important; background:#fff !important; border:1px solid #CFE6F7 !important; color:#1A6FA8 !important; box-shadow:0 1px 4px rgba(26,111,168,0.10); }
+.back-to-list .bk-ar { width:24px; height:24px; border-radius:50%; background:linear-gradient(135deg,#5DBAEC,#2F8FD0); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:13px; }
 /* 閉じるボタン（やわらかい丸いデザイン） */
 .btn-close-pill { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border:none; border-radius:999px; background:#EAF3FB; color:#4A7FA8; font-size:12px; font-weight:700; font-family:inherit; cursor:pointer; transition:background .18s, transform .18s; }
 .btn-close-pill:hover { background:#D8EAF8; color:#1A6FA8; }
@@ -117,7 +128,13 @@ body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #F0F7FF; co
 .info-value.large { grid-column: 1 / -1; }
 
 .memo-box { width: 100%; padding: 12px; border: 1.5px solid #B3D9F5; border-radius: 8px; font-size: 13px; color: #0C447C; resize: vertical; min-height: 80px; font-family: inherit; outline: none; }
-.memo-box:focus { border-color: #1A6FA8; }
+.memo-box:focus { border-color: #1A6FA8; box-shadow: 0 0 0 3px rgba(26,111,168,0.14); }
+.memo-box { border-radius: 12px; background: #FBFDFF; transition: border-color .18s, box-shadow .18s; }
+input[type=checkbox], input[type=radio] { accent-color: #1A6FA8; }
+/* ダイアログ（日時変更・キャンセルなど）をやわらかく */
+div[id$="Overlay"] > div[style*="background:white"] { border-radius: 22px !important; box-shadow: 0 12px 40px rgba(12,68,124,0.25); }
+div[id$="Overlay"] > div[style*="background:white"] .btn-primary { padding: 12px 16px; font-size: 13px; border-radius: 999px; }
+.visit-actions .btn { border-radius: 999px; }
 .memo-saved { font-size: 11px; color: #2EA87E; margin-top: 6px; display: none; }
 
 .loading { text-align: center; padding: 40px; color: #7AAAC0; font-size: 13px; }
@@ -165,7 +182,7 @@ body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #F0F7FF; co
   .sidebar, .content { height: 100%; overflow-y: auto; }
 }
 
-.back-to-list { display: none; }
+.back-to-list { display: none !important; }
 
 @media (max-width: 768px) {
   .main { grid-template-columns: 1fr; }
@@ -189,8 +206,8 @@ body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #F0F7FF; co
 
   .main.sidebar-collapsed .sidebar { display: none; }
   .main.sidebar-collapsed .back-to-list {
-    display: inline-flex; align-items: center; gap: 6px;
-    margin-bottom: 14px; padding: 8px 16px;
+    display: inline-flex !important; align-items: center; gap: 8px;
+    margin-bottom: 14px;
   }
 
   .welcome { padding: 40px 24px; }
@@ -1539,7 +1556,7 @@ function showKarte(idx, silent) {
   }).join('');
 
   document.getElementById('content').innerHTML =
-    '<button class="btn btn-light btn-sm back-to-list" onclick="backToList()">← 顧客一覧に戻る</button>' +
+    '<button class="btn btn-light btn-sm back-to-list" onclick="backToList()"><span class="bk-ar">←</span>顧客一覧に戻る</button>' +
     '<div class="karte-header">' +
       '<div class="karte-header-main">' +
         '<div class="dog-photo-box" id="dog-photo-box-' + idx + '">' +
