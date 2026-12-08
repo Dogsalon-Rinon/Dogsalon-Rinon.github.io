@@ -2768,7 +2768,10 @@ function estimateVisitAmount(breed, weight, menu) {
       // その犬種にそのコースが無い場合は、あるコースで代用しない（要確認）
       return null;
     }
-    return { amount: table[course], label: { shampoo: 'シャンプーコース', cut: 'シャンプーカットコース', special: 'スペシャルコース' }[course] };
+    var lbl = { shampoo: 'シャンプーコース', cut: 'シャンプーカットコース', special: 'スペシャルコース' }[course], amt = table[course];
+    // シャンプーコースに「部分カット」をつけた場合は、部分カット（1ヵ所〜）の料金を足す
+    if (course === 'shampoo' && m.indexOf('部分カット') !== -1) { amt += EST_PARTIAL['部分カット']; lbl += '＋部分カット'; }
+    return { amount: amt, label: lbl };
   }
   var sum = 0, names = [];
   Object.keys(EST_PARTIAL).forEach(function(k) { if (m.indexOf(k) !== -1) { sum += EST_PARTIAL[k]; names.push(k); } });
