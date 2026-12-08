@@ -2930,6 +2930,7 @@ function changeSalesMonth(delta) {
   var p = salesState.month.split('-');
   var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1 + delta, 1);
   salesState.month = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+  salesState.yearView = null;
   renderSales();
 }
 
@@ -3092,6 +3093,55 @@ function monthReportHtml(month, rows, all, cnt) {
   return h;
 }
 
+// ===== 年度（1月〜12月）の売上まとめ =====
+function yearSummary(year) {
+  var months = [], tAll = 0, tCnt = 0, tAct = 0, tExp = 0, tDisc = 0, tTax = 0;
+  for (var m = 1; m <= 12; m++) {
+    var key = year + '-' + ('0' + m).slice(-2);
+    var rows = buildSalesRows(key).filter(function(r) { return !r.unknown; });
+    var all = rows.reduce(function(t, r) { return t + (r.total || 0); }, 0);
+    var act = rows.filter(function(r) { return r.kind === 'act'; }).reduce(function(t, r) { return t + (r.total || 0); }, 0);
+    var disc = rows.reduce(function(t, r) { return t + (r.discount || 0); }, 0);
+    var hasData = rows.length > 0;
+    var exp = (hasData || key <= ymd(new Date()).slice(0, 7)) ? expensesOf(key).reduce(function(t, x) { return t + x.amount; }, 0) : 0;
+    months.push({ m: m, key: key, all: all, act: act, cnt: rows.length, exp: exp, disc: disc });
+    tAll += all; tCnt += rows.length; tAct += act; tExp += exp; tDisc += disc;
+  }
+  return { months: months, all: tAll, cnt: tCnt, act: tAct, exp: tExp, disc: tDisc };
+}
+function changeSalesYear(d) {
+  salesState.yearView = (salesState.yearView || parseInt(salesState.month.split('-')[0], 10)) + d;
+  renderSales();
+}
+function yearBoxHtml() {
+  var year = salesState.yearView || parseInt(salesState.month.split('-')[0], 10);
+  var Y = yearSummary(year), P = yearSummary(year - 1);
+  var max = Math.max.apply(null, Y.months.map(function(x) { return x.all; }).concat([1]));
+  var profit = Y.all - Y.exp;
+  var diff = '';
+  if (P.all > 0) {
+    var d = Y.all - P.all, pct = Math.round(d / P.all * 100);
+    diff = '<span style="color:' + (d >= 0 ? '#1f7a4d' : '#C06060') + ';font-weight:700;">' + (d >= 0 ? '▲ +' : '▼ −') + yen(Math.abs(d)) + '（' + (d >= 0 ? '+' : '') + pct + '%）</span> 前年（' + (year - 1) + '年）比';
+  } else diff = '<span style="color:#7AAAC0;">前年のデータなし</span>';
+  var h = '<div class="sales-box year-box"><h3 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">年度の売上（1月〜12月）' +
+    '<span class="sales-month" style="margin-left:auto;"><button class="btn btn-light btn-sm" onclick="changeSalesYear(-1)">‹</button><b style="font-size:14px;min-width:80px;">' + year + '年度</b><button class="btn btn-light btn-sm" onclick="changeSalesYear(1)">›</button></span></h3>' +
+    '<div class="sales-cards">' +
+    '<div class="sales-card"><div class="lb">' + year + '年度の総売上（税込）</div><div class="vl">' + yen(Y.all) + '</div><div class="sub">' + diff + '</div></div>' +
+    '<div class="sales-card"><div class="lb">経費</div><div class="vl">' + yen(Y.exp) + '</div><div class="sub">利益 ' + (profit < 0 ? '−' + yen(-profit) : yen(profit)) + '</div></div>' +
+    '<div class="sales-card"><div class="lb">件数</div><div class="vl">' + Y.cnt + ' 件</div><div class="sub">客単価 ' + (Y.cnt ? yen(Y.all / Y.cnt) : '¥0') + '</div></div>' +
+    '<div class="sales-card"><div class="lb">月平均（売上のある月）</div><div class="vl">' + yen(Y.months.filter(function(x) { return x.cnt; }).length ? Y.all / Y.months.filter(function(x) { return x.cnt; }).length : 0) + '</div><div class="sub">割引合計 ' + (Y.disc ? '−' + yen(-Y.disc) : '¥0') + '</div></div>' +
+    '</div>' +
+    '<table class="sales-table"><thead><tr><th>月</th><th class="num">件数</th><th class="num">売上（税込）</th><th class="num">経費</th><th class="num">利益</th><th style="width:30%;"></th></tr></thead><tbody>';
+  Y.months.forEach(function(x) {
+    var pr = x.all - x.exp;
+    var empty = !x.cnt;
+    h += '<tr style="' + (x.key === salesState.month ? 'background:#F2F9FF;' : '') + (empty ? 'color:#A9C6D8;' : '') + '"><td style="white-space:nowrap;">' + x.m + '月</td><td class="num">' + (empty ? '—' : x.cnt) + '</td><td class="num">' + (empty ? '—' : yen(x.all)) + '</td><td class="num">' + (x.exp ? yen(x.exp) : '—') + '</td><td class="num" style="' + (!empty && pr < 0 ? 'color:#C06060;' : '') + '">' + (empty && !x.exp ? '—' : (pr < 0 ? '−' + yen(-pr) : yen(pr))) + '</td>' +
+      '<td><div style="height:8px;border-radius:6px;background:#EAF3FB;overflow:hidden;"><div style="height:100%;width:' + Math.round(x.all / max * 100) + '%;background:linear-gradient(90deg,#5DBAEC,#2F8FD0);"></div></div></td></tr>';
+  });
+  h += '<tr style="font-weight:700;border-top:2px solid #B3D9F5;"><td style="white-space:nowrap;">合計</td><td class="num">' + Y.cnt + '</td><td class="num">' + yen(Y.all) + '</td><td class="num">' + yen(Y.exp) + '</td><td class="num">' + (profit < 0 ? '−' + yen(-profit) : yen(profit)) + '</td><td></td></tr>';
+  h += '</tbody></table><div style="font-size:11px;color:#7AAAC0;margin-top:6px;line-height:1.6;">※ 領収書の実績＋来店済みの推定分の合計です（金額が分からない来店は含みません）。</div></div>';
+  return h;
+}
 function renderSales() {
   var month = salesState.month;
   var p = month.split('-');
@@ -3127,6 +3177,7 @@ function renderSales() {
 
   h += planBoxHtml(month, all);
   h += monthReportHtml(month, rows, all, cnt);
+  h += yearBoxHtml();
 
   h += '<div style="display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;">' +
        '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ' + (salesState.includeEst ? 'checked' : '') + ' onchange="salesState.includeEst=this.checked;renderSales();"> 推定（領収書がまだの来店）を含める</label>' +
