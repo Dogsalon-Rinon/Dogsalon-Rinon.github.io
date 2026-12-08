@@ -1499,7 +1499,7 @@ function showKarte(idx, silent) {
     '</div>' +
 
     '<div class="section">' +
-      '<div class="section-title">飼い主・ワンちゃん情報</div>' +
+      '<div class="section-title">飼い主・ワンちゃん情報' + (c.firstRowNum ? ' <button class="btn btn-light btn-sm" style="margin-left:8px;text-transform:none;" onclick="openProfileEdit(' + idx + ')">✏️ 情報を編集</button>' : '') + '</div>' +
       '<div class="info-grid">' +
         '<div class="info-item"><div class="info-label">飼い主名</div><div class="info-value">' + (p['飼い主さまのお名前'] || c.owner) + '</div></div>' +
         '<div class="info-item"><div class="info-label">電話番号' + (c.phones && c.phones.length > 1 ? '（' + c.phones.length + '件）' : '') + '</div><div class="info-value">' + phonesHtml(c, idx) + '</div></div>' +
@@ -1839,6 +1839,18 @@ loadHidden();
 loadData();
 </script>
 
+<div id="profileEditOverlay" style="display:none; position:fixed; inset:0; background:rgba(12,68,124,0.45); z-index:1000; align-items:center; justify-content:center; padding:20px;">
+  <div style="background:white; border-radius:16px; padding:24px; max-width:460px; width:100%; max-height:90vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <div style="font-size:16px; font-weight:700; color:#0C447C;">✏️ 情報を編集</div>
+      <button onclick="closeProfileEdit()" style="background:none; border:none; font-size:20px; color:#7AAAC0; cursor:pointer; line-height:1;">×</button>
+    </div>
+    <div id="pe-sub" style="font-size:11px;color:#7AAAC0;margin-bottom:12px;line-height:1.6;"></div>
+    <div id="pe-fields"></div>
+    <div id="pe-error" style="display:none;color:#C06060;font-size:12px;margin:8px 0;"></div>
+    <button class="btn btn-primary" id="pe-save" style="width:100%;margin-top:8px;" onclick="saveProfileEdit()">保存する</button>
+  </div>
+</div>
 <div id="phoneReserveOverlay" style="display:none; position:fixed; inset:0; background:rgba(12,68,124,0.45); z-index:1000; align-items:center; justify-content:center; padding:20px;">
   <div style="background:white; border-radius:16px; padding:24px; max-width:460px; width:100%; max-height:90vh; overflow-y:auto;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -3477,6 +3489,80 @@ function todayPanelHtml() {
 function renderToday() {
   var h = todayPanelHtml();
   ['todaySide', 'todayWelcome'].forEach(function(id) { var el = document.getElementById(id); if (el) el.innerHTML = h; });
+}
+
+// ===== カルテの「情報を編集」（電話予約などで入力できなかった情報を、あとから入れる） =====
+var _peIdx = null;
+function peSelectHtml(id, srcId, cur) {
+  var src = document.getElementById(srcId), opts = '', seen = false;
+  if (src) Array.prototype.forEach.call(src.options, function(o) {
+    var v = o.value !== '' || o.text === '' ? o.value : o.text;
+    var val = o.getAttribute('value') !== null ? o.value : o.text;
+    var sel = (cur && val === cur) ? ' selected' : '';
+    if (sel) seen = true;
+    opts += '<option value="' + salesEsc(val) + '"' + sel + '>' + salesEsc(o.text) + '</option>';
+  });
+  if (cur && !seen) opts += '<option value="' + salesEsc(cur) + '" selected>' + salesEsc(cur) + '</option>';
+  return '<select id="' + id + '" class="memo-box" style="min-height:auto;padding:8px 12px;">' + opts + '</select>';
+}
+function peBirthToIso(t) {
+  var m = String(t || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : '';
+}
+function openProfileEdit(idx) {
+  var c = customers[idx]; if (!c || !c.firstRowNum) return;
+  _peIdx = idx;
+  var p = c.profile || {};
+  var row = function(lb, html) { return '<div style="margin-bottom:10px;"><div class="info-label">' + lb + '</div>' + html + '</div>'; };
+  var inp = function(id, v, ph) { return '<input id="' + id + '" type="text" class="memo-box" style="min-height:auto;padding:8px 12px;" value="' + salesEsc(v || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '>'; };
+  var medical = p['病歴・現在の治療（選択肢）必須 '] || p['病歴・現在の治療'] || '';
+  document.getElementById('pe-sub').innerHTML = salesEsc(c.owner) + ' 様 ／ 🐾' + salesEsc(c.dog) + '<br>空欄のままの項目は、そのまま空欄で保存されます。';
+  document.getElementById('pe-fields').innerHTML =
+    row('ワンちゃんの名前', inp('pe-dog', c.dog)) +
+    row('飼い主ふりがな', inp('pe-yomi', p['飼い主ふりがな'], 'ひらがな')) +
+    row('犬種', peSelectHtml('pe-breed', 'pr-breed', p['犬種'] || '')) +
+    row('ミックスの内訳（ミックスの場合）', inp('pe-mix', p['ミックス詳細'], '例）チワワ×トイプードル')) +
+    row('体重', peSelectHtml('pe-weight', 'pr-weight', p['体重'] || '')) +
+    row('性別', peSelectHtml('pe-gender', 'pr-gender', p['性別'] || '')) +
+    row('生年月日', '<input id="pe-birth" type="date" class="memo-box" style="min-height:auto;padding:8px 12px;" value="' + peBirthToIso(p['ワンちゃんの生年月日'] || p['生年月日']) + '">') +
+    row('毛の色', peSelectHtml('pe-color', 'pr-color', p['毛の色'] || '')) +
+    row('家でのふだんの性格', peSelectHtml('pe-pers', 'pr-personality', p['家でのふだんの性格'] || '')) +
+    row('病歴・治療', peSelectHtml('pe-med', 'pr-medical', medical || '特になし')) +
+    row('メールアドレス', inp('pe-mail', p['メールアドレス'] || p['メールアドレス（任意）'] || ''));
+  var er = document.getElementById('pe-error'); er.style.display = 'none';
+  var b = document.getElementById('pe-save'); b.disabled = false; b.textContent = '保存する';
+  document.getElementById('profileEditOverlay').style.display = 'flex';
+}
+function closeProfileEdit() { document.getElementById('profileEditOverlay').style.display = 'none'; }
+function saveProfileEdit() {
+  var c = customers[_peIdx]; if (!c || !c.firstRowNum) return;
+  var p = c.profile || {};
+  var g = function(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+  var birth = g('pe-birth'), bm = birth.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  var birthText = bm ? bm[1] + '年' + parseInt(bm[2], 10) + '月' + parseInt(bm[3], 10) + '日' : '';
+  var want = {
+    'ワンちゃんのお名前': g('pe-dog'), '飼い主ふりがな': g('pe-yomi'), '犬種': g('pe-breed'), 'ミックス詳細': g('pe-mix'), '体重': g('pe-weight'),
+    '性別': g('pe-gender'), 'ワンちゃんの生年月日': birthText, '毛の色': g('pe-color'), '家でのふだんの性格': g('pe-pers'),
+    '病歴・現在の治療（選択肢）必須 ': g('pe-med'), 'メールアドレス': g('pe-mail')
+  };
+  var cur = function(k) { return String(k === 'ワンちゃんのお名前' ? (c.dog || '') : (k === 'ワンちゃんの生年月日' ? (p['ワンちゃんの生年月日'] || p['生年月日'] || '') : (p[k] || ''))).trim(); };
+  var fields = {}, n = 0;
+  Object.keys(want).forEach(function(k) { if (want[k] !== cur(k)) { fields[k] = want[k]; n++; } });
+  var er = document.getElementById('pe-error');
+  if (!want['ワンちゃんのお名前']) { er.textContent = 'ワンちゃんの名前は空にできません'; er.style.display = 'block'; return; }
+  if (!n) { closeProfileEdit(); return; }
+  var b = document.getElementById('pe-save'); b.disabled = true; b.textContent = '保存中…';
+  var q = new URLSearchParams();
+  q.set('action', 'saveProfileBulk'); q.set('secret', DELETE_SECRET); q.set('row', String(c.firstRowNum)); q.set('owner', c.owner || ''); q.set('fields', JSON.stringify(fields));
+  fetch(FIRST_API_URL, { method: 'POST', body: q }).then(function(r) { return r.json(); }).then(function(res) {
+    if (!res || !res.success) throw new Error((res && res.error) || '保存に失敗しました');
+    closeProfileEdit();
+    salesToast('保存しました');
+    loadData();
+  }).catch(function(err) {
+    b.disabled = false; b.textContent = '保存する';
+    er.textContent = '保存できませんでした：' + (err && err.message ? err.message : '通信エラー'); er.style.display = 'block';
+  });
 }
 
 // ===== 性別統計 =====
