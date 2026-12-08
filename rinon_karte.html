@@ -14,6 +14,28 @@ body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #F0F7FF; co
 .header-logo span { color: #5DBAEC; }
 .header-sub { font-size: 11px; color: #B3D9F5; margin-top: 2px; }
 .header-right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+/* ヘッダーのメニューボタン（グループ分け・アイコン付き） */
+.hb-wrap { display:flex; gap:12px; align-items:stretch; flex-wrap:wrap; }
+.hb-group { display:flex; gap:6px; padding:5px; border-radius:16px; background:rgba(255,255,255,0.09); border:1px solid rgba(255,255,255,0.14); }
+.hb { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:64px; padding:8px 10px 7px; border:none; border-radius:12px; background:transparent; color:#EAF5FF; font-size:11px; font-weight:600; font-family:inherit; cursor:pointer; line-height:1.2; white-space:nowrap; transition:background .18s, transform .18s; }
+.hb .ic { width:32px; height:32px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:17px; background:rgba(255,255,255,0.16); transition:background .18s; }
+.hb:hover { background:rgba(255,255,255,0.14); transform:translateY(-1px); }
+.hb:active { transform:translateY(0); }
+.hb.hb-blue .ic { background:linear-gradient(135deg,#5DBAEC,#2F8FD0); }
+.hb.hb-teal .ic { background:linear-gradient(135deg,#4FD1A5,#2EA87E); }
+.hb.hb-amber .ic { background:linear-gradient(135deg,#FFC66B,#F0A030); }
+.hb.hb-pink .ic { background:linear-gradient(135deg,#FF9DB8,#E8658A); }
+.hb.hb-violet .ic { background:linear-gradient(135deg,#B49CFF,#7E63E0); }
+.hb.hb-excel { background:linear-gradient(135deg,#2EA87E,#238A66); box-shadow:0 2px 8px rgba(0,0,0,0.18); }
+.hb.hb-excel .ic { background:rgba(255,255,255,0.22); }
+.hb.hb-excel:hover { background:linear-gradient(135deg,#34B589,#27956F); }
+@media (max-width:640px) {
+  .header-right { width:100%; }
+  .hb-wrap { width:100%; gap:8px; }
+  .hb-group { flex:1 1 auto; justify-content:space-around; }
+  .hb { min-width:0; flex:1; padding:7px 4px 6px; font-size:10px; }
+  .hb .ic { width:30px; height:30px; font-size:16px; }
+}
 .btn { padding: 8px 16px; border-radius: 20px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
 .btn:hover { opacity: 0.85; }
 .btn-primary { background: #1A6FA8; color: white; }
@@ -320,16 +342,23 @@ table.sales-table td.num, table.sales-table th.num { text-align:right; white-spa
     <div class="header-logo">Ri<span>n</span>on <span style="font-size:13px; font-weight:400; color:#B3D9F5;">カルテ管理</span></div>
     <div class="header-sub">Dog Trimming Salon</div>
   </div>
-  <div class="header-right">
-    <button class="btn btn-light" onclick="loadData()">🔄 データ更新</button>
-    <button class="btn btn-light" onclick="openSlots()">📅 満員・休業の設定</button>
-    <button class="btn btn-light" onclick="openNotify()">🔔 通知設定</button>
-    <button class="btn btn-light" onclick="openSales()">💰 売上明細</button>
-    <button class="btn btn-light" onclick="openAnalysis()">📈 分析</button>
-    <button class="btn btn-light" onclick="openGender()">🐕 性別統計</button>
-    <button class="btn btn-light" onclick="openCampaign()">🎯 キャンペーン分析</button>
-    <button class="btn btn-light" onclick="openFollow()">🔔 フォロー・期限<span id="followCount"></span></button>
-    <button class="btn btn-green" onclick="exportExcel()">📊 Excelエクスポート</button>
+  <div class="header-right"><div class="hb-wrap">
+    <div class="hb-group">
+      <button class="hb hb-blue" onclick="loadData()"><span class="ic">🔄</span>データ更新</button>
+      <button class="hb hb-amber" onclick="openSlots()"><span class="ic">📅</span>満員・休業</button>
+      <button class="hb hb-violet" onclick="openNotify()"><span class="ic">🔔</span>通知設定</button>
+    </div>
+    <div class="hb-group">
+      <button class="hb hb-teal" onclick="openSales()"><span class="ic">💰</span>売上明細</button>
+      <button class="hb hb-blue" onclick="openAnalysis()"><span class="ic">📈</span>分析</button>
+      <button class="hb hb-pink" onclick="openGender()"><span class="ic">🐕</span>性別統計</button>
+      <button class="hb hb-amber" onclick="openCampaign()"><span class="ic">🎯</span>キャンペーン</button>
+    </div>
+    <div class="hb-group">
+      <button class="hb hb-violet" onclick="openFollow()"><span class="ic">📩</span>フォロー・期限<span id="followCount"></span></button>
+    </div>
+    <button class="hb hb-excel" onclick="exportExcel()"><span class="ic">📊</span>Excel出力</button>
+  </div>
   </div>
 </div>
 
