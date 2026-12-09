@@ -2899,6 +2899,7 @@ function prefetchSales() {
 function openSales() {
   var now = new Date();
   if (!salesState.month) salesState.month = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2);
+  salesState.showYear = false;
   document.getElementById('salesOverlay').style.display = 'block';
   if (salesState.sales === null || salesState.sales === undefined) {
     var cached = readSalesCache();
@@ -3109,6 +3110,12 @@ function yearSummary(year) {
   }
   return { months: months, all: tAll, cnt: tCnt, act: tAct, exp: tExp, disc: tDisc };
 }
+function toggleSalesYear() {
+  salesState.showYear = !salesState.showYear;
+  salesState.yearView = null;
+  renderSales();
+  var c = document.querySelector('#salesOverlay .sales-body'); if (c) c.scrollTop = 0;
+}
 function changeSalesYear(d) {
   salesState.yearView = (salesState.yearView || parseInt(salesState.month.split('-')[0], 10)) + d;
   renderSales();
@@ -3143,6 +3150,15 @@ function yearBoxHtml() {
   return h;
 }
 function renderSales() {
+  var yb = document.getElementById('salesYearBtn');
+  var mnav = document.querySelector('#salesOverlay .sales-month');
+  if (yb) yb.textContent = salesState.showYear ? '📋 月の明細' : '📅 年度';
+  if (salesState.showYear) {
+    if (mnav) mnav.style.display = 'none';
+    document.getElementById('salesContent').innerHTML = yearBoxHtml();
+    return;
+  }
+  if (mnav) mnav.style.display = '';
   var month = salesState.month;
   var p = month.split('-');
   document.getElementById('salesMonthLabel').textContent = p[0] + '年' + parseInt(p[1], 10) + '月';
@@ -3177,7 +3193,6 @@ function renderSales() {
 
   h += planBoxHtml(month, all);
   h += monthReportHtml(month, rows, all, cnt);
-  h += yearBoxHtml();
 
   h += '<div style="display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;">' +
        '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ' + (salesState.includeEst ? 'checked' : '') + ' onchange="salesState.includeEst=this.checked;renderSales();"> 推定（領収書がまだの来店）を含める</label>' +
@@ -4729,6 +4744,7 @@ function saveBodyNow(uid) {
       <b id="salesMonthLabel"></b>
       <button class="btn btn-light btn-sm" onclick="changeSalesMonth(1)">›</button>
     </div>
+    <button class="btn btn-light btn-sm no-print" id="salesYearBtn" onclick="toggleSalesYear()">📅 年度</button>
     <button class="btn btn-light btn-sm no-print" onclick="toggleSalesAdd()">＋ 手入力で追加</button>
     <button class="btn btn-light btn-sm no-print" onclick="printSales()">🖨️ 印刷</button>
     <button class="btn-close-pill no-print" onclick="closeSales()">✕ 閉じる</button>
