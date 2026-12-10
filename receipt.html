@@ -392,6 +392,7 @@
     <div class="right">
       <span class="hint">品目は「＋行を追加」で増やせます／印刷はB5指定</span>
       <label class="bkopt"><input type="checkbox" id="bkToggle" checked onchange="toggleBack()"> 裏面にチェックシートも印刷</label>
+      <button class="secondary" onclick="goBackToKarte()">← カルテに戻る</button>
       <button class="secondary" onclick="addRow()">＋ 行を追加</button>
       <button onclick="printReceipt()">🖨️ 印刷する</button>
       <button onclick="printA4Side()">🖨️ A4横に並べて印刷</button>
@@ -1099,5 +1100,23 @@ function toggleBack() {
 })();
 </script>
 
+<script>
+// ===== 「戻る」でカルテに戻る（端末によって別のページに飛ばないように） =====
+function goBackToKarte() {
+  // カルテから別タブで開かれた場合は、このタブを閉じてカルテに戻る
+  if (window.opener && !window.opener.closed) {
+    window.close();
+    setTimeout(function() { location.replace('rinon_karte.html'); }, 300);
+    return;
+  }
+  // 同じタブで開かれた場合は、履歴が残っていれば1つ戻る。なければカルテを開く
+  if (document.referrer && document.referrer.indexOf('rinon_karte') !== -1 && history.length > 1) { history.back(); return; }
+  location.replace('rinon_karte.html');
+}
+(function() {
+  try { history.pushState({ rc: 1 }, ''); } catch (e) {}
+  window.addEventListener('popstate', function() { goBackToKarte(); });
+})();
+</script>
 </body>
 </html>
