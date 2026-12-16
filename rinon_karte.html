@@ -1176,7 +1176,7 @@ function buildCustomers() {
   function refVisit(c) {
     var fut = c.visits.filter(function(v) { var d = dateOnlyStr(v.date); return !visitCancelled(v) && d && d >= todayStr; });
     if (!fut.length) return c.lastVisit;
-    fut.sort(function(a, b) { return dateOnlyStr(a.date).localeCompare(dateOnlyStr(b.date)) || String(a.time || '').localeCompare(String(b.time || '')); });
+    fut.sort(function(a, b) { return dateOnlyStr(a.date).localeCompare(dateOnlyStr(b.date)) || timeKey(a.time).localeCompare(timeKey(b.time)); });
     return fut[0];
   }
   customers.forEach(function(c) { c.refVisit = refVisit(c); });
@@ -1192,7 +1192,7 @@ function buildCustomers() {
     if (ca !== cb) return ca - cb;
     if (ca === 0) {
       // 今日→時間順
-      return (a.refVisit.time || '99:99').localeCompare(b.refVisit.time || '99:99');
+      return timeKey(a.refVisit.time, '99:99').localeCompare(timeKey(b.refVisit.time, '99:99'));
     }
     if (ca === 1) {
       // 未来→日付が近い順
@@ -1227,6 +1227,12 @@ function toHira(str) {
   return String(str || '').normalize('NFKC').replace(/[ァ-ヶ]/g, function(ch) { return String.fromCharCode(ch.charCodeAt(0) - 0x60); });
 }
 // ワンちゃんのよみ：①入力したふりがな ②名前がひらがな・カタカナだけならその名前 ③無ければ空
+// 時刻を「09:00」形式にそろえる（文字列のまま並べると 10:00 が 9:00 より前になるため）
+function timeKey(t, empty) {
+  var m = String(t || '').match(/(\d{1,2})\s*[:：時]\s*(\d{1,2})?/);
+  if (!m) return empty || '';
+  return ('0' + m[1]).slice(-2) + ':' + ('0' + (m[2] || '0')).slice(-2);
+}
 // GASの許可リストに 'ワンちゃんふりがな' を追加したら true にする
 var DOG_YOMI_EDIT = true;
 function dogYomiOf(c) {
@@ -3007,7 +3013,7 @@ function buildSalesRows(month) {
       });
     });
   }
-  rows.sort(function(a, b) { return (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')); });
+  rows.sort(function(a, b) { return (a.date + timeKey(a.time)).localeCompare(b.date + timeKey(b.time)); });
   return rows;
 }
 
@@ -3039,7 +3045,7 @@ function buildPlanRows(month) {
       rows.push({ date: ds, time: v.time || '', owner: c.owner, dog: c.dog, desc: (est ? est.label : (shortMenu(v.menu) || '（メニュー不明）')) + (est && care ? '＋' + care.name : ''), total: total, unknown: !est });
     });
   });
-  rows.sort(function(a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+  rows.sort(function(a, b) { return (a.date + timeKey(a.time)).localeCompare(b.date + timeKey(b.time)); });
   return rows;
 }
 function planBoxHtml(month, all) {
@@ -3644,7 +3650,7 @@ function todayPanelHtml() {
       if (ds === today) items.push({ c: c, idx: idx, v: v });
     });
   });
-  items.sort(function(a, b) { return String(a.v.time || '99:99').localeCompare(String(b.v.time || '99:99')); });
+  items.sort(function(a, b) { return timeKey(a.v.time, '99:99').localeCompare(timeKey(b.v.time, '99:99')); });
   var h = '<div class="today-panel"><h3><span>📅 今日の予定　' + items.length + '頭</span><small>明日 ' + tomCnt + '件</small></h3>';
   if (!items.length) h += '<div style="color:#7AAAC0;font-size:13px;padding:6px 0;">今日の予約はありません</div>';
   items.forEach(function(x) {
