@@ -1228,7 +1228,7 @@ function toHira(str) {
 }
 // ワンちゃんのよみ：①入力したふりがな ②名前がひらがな・カタカナだけならその名前 ③無ければ空
 // GASの許可リストに 'ワンちゃんふりがな' を追加したら true にする
-var DOG_YOMI_EDIT = false;
+var DOG_YOMI_EDIT = true;
 function dogYomiOf(c) {
   var y = (c.profile && c.profile['ワンちゃんふりがな']) ? String(c.profile['ワンちゃんふりがな']).trim() : '';
   if (y) return y;
