@@ -1441,8 +1441,12 @@ function formatDate(d) {
   if (isNaN(date)) return d;
   return (date.getMonth()+1) + '/' + date.getDate();
 }
-function formatDateFull(d) {
+function formatDateFull(d, t) {
   if (!d) return '';
+  // 「2027-01-22」のように日付だけの文字列は、そのまま読むと世界標準時の0時（日本の9:00）になってしまう。
+  // 日付はそのまま使い、時刻は予約の希望時間を表示する
+  var dm = String(d).match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (dm) return dm[1] + '/' + parseInt(dm[2], 10) + '/' + parseInt(dm[3], 10) + (timeKey(t) ? ' ' + timeKey(t) : '');
   var date = new Date(d);
   if (isNaN(date)) return d;
   return date.getFullYear() + '/' + (date.getMonth()+1) + '/' + date.getDate() + ' ' + ('0'+date.getHours()).slice(-2) + ':' + ('0'+date.getMinutes()).slice(-2);
@@ -1550,7 +1554,7 @@ function showKarte(idx, silent) {
         ? '<span class="tag tag-green" style="margin-left:6px;">✅ お迎えメール送信済み</span>'
         : '<span class="tag" style="background:#FFF4E5; color:#B4780A; margin-left:6px;">⚠️ お迎えメール未送信</span>');
     return '<div class="visit-item' + (isFirst ? ' first' : '') + '">' +
-      '<div class="visit-header"><span class="visit-date">' + formatDateFull(v.date) + '</span><span class="visit-type ' + typeClass + '">' + typeLabel + '</span></div>' +
+      '<div class="visit-header"><span class="visit-date">' + formatDateFull(v.date, v.time) + '</span><span class="visit-type ' + typeClass + '">' + typeLabel + '</span></div>' +
       (String(v.status || '').indexOf('❌') !== -1
         ? '<span class="visit-status-badge cancelled">❌ キャンセル済み</span><br>'
         : (String(v.status || '').indexOf('日時変更済み') !== -1
@@ -1921,7 +1925,7 @@ function exportExcel() {
     // 来店データ
     c.visits.forEach(function(v) {
       var isFirst = v.type === 'first' && !v.again;
-      setCell(currentRow, 0, formatDateFull(v.date), visitCellStyle());
+      setCell(currentRow, 0, formatDateFull(v.date, v.time), visitCellStyle());
       setCell(currentRow, 1, isFirst ? '初回' : 'リピート', isFirst ? visitFirstStyle() : visitRepeatStyle());
       setCell(currentRow, 2, v.menu || '', visitCellStyle());
       setCell(currentRow, 3, v.datetime1 || '', visitCellStyle());
