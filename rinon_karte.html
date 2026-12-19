@@ -1414,8 +1414,10 @@ var missFilter = '';
 // 狂犬病・混合のどちらか一方でも入っていればOK（両方空のときだけ未入力）
 // 狂犬病ワクチンの証明書がない人は「証明なし」にチェック（未入力とは別に扱う）
 function rabiesNoCert(p) { return String((p && p['狂犬病ワクチン証明']) || '').trim() === 'なし'; }
-function missVac(c) { var p = c.profile || {}; return VAC_DEFS.every(function(d) { return !vacGiven(p, d) && !(d.field === '狂犬病ワクチン接種日' && rabiesNoCert(p)); }); }
-function missAddr(c) { return !String((c.profile || {})['住所'] || '').trim(); }
+// まだ来店していない人（これから予約が来るだけの人）は、未入力として数えない。キャンセル以外で、今日までの予約があれば来店済み
+function hasCome(c) { var t = ymd(new Date()); return (c.visits || []).some(function(v) { var d = ymd(v.date); return !visitCancelled(v) && d && d <= t; }); }
+function missVac(c) { if (!hasCome(c)) return false; var p = c.profile || {}; return VAC_DEFS.every(function(d) { return !vacGiven(p, d) && !(d.field === '狂犬病ワクチン接種日' && rabiesNoCert(p)); }); }
+function missAddr(c) { return hasCome(c) && !String((c.profile || {})['住所'] || '').trim(); }
 function setMissFilter(m) { missFilter = (missFilter === m) ? '' : m; filterCustomers(); }
 function renderMissFilter() {
   var el = document.getElementById('missFilter'); if (!el) return;
