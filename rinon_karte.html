@@ -1503,6 +1503,30 @@ function backToList() {
   else { closeKarteView(); }
 }
 
+// 同じ家のワンちゃん：電話番号（予備の番号も含む）が同じ、または飼い主さまのお名前が同じ別のカルテ
+function householdOf(idx) {
+  var c = customers[idx]; if (!c) return [];
+  var phs = function(x) {
+    var a = ((x.phones && x.phones.length) ? x.phones : [x.phone]).concat([x.profile && x.profile['予備の電話番号']]);
+    return a.map(function(t) { return normalizePhoneForKey(t); }).filter(function(t) { return t && t.length >= 10; });
+  };
+  var nm = function(x) { return String(x.owner || '').replace(/[\s\u3000]/g, ''); };
+  var myP = phs(c), myN = nm(c);
+  var out = [];
+  customers.forEach(function(o, i) {
+    if (i === idx) return;
+    var sameP = phs(o).some(function(t) { return myP.indexOf(t) !== -1; });
+    var sameN = myN.length >= 3 && nm(o) === myN;
+    if (sameP || sameN) out.push(i);
+  });
+  return out;
+}
+function householdHtml(idx) {
+  var hs = householdOf(idx);
+  if (!hs.length) return '';
+  return '<div class="karte-household" style="margin-top:6px;font-size:13px;color:#0C447C;">🏠 同じ家のワンちゃん：' +
+    hs.map(function(i) { return '<a href="javascript:void(0)" style="color:#1A6FA8;font-weight:700;text-decoration:underline;margin-right:10px;" onclick="showKarte(' + i + ')">🐶 ' + salesEsc(customers[i].dog) + '</a>'; }).join('') + '</div>';
+}
 function showKarte(idx, silent) {
   document.querySelectorAll('.customer-card').forEach(function(c) { c.classList.remove('active'); });
   var card = document.getElementById('card-' + idx);
@@ -1612,7 +1636,7 @@ function showKarte(idx, silent) {
         '<div>' +
           (ownerKanaText(c) ? '<div class="karte-kana">' + escKana(ownerKanaText(c)) + '</div>' : '') +
           '<div class="karte-title">' + c.owner + ' 様　<span>/ ' + c.dog + '</span>' + lineBadge(c, true) + '<span class="yomi-link" onclick="setYomi(' + idx + ')">ふりがな設定</span></div>' +
-          '<div class="karte-date">' + (c.cancelCount ? 'キャンセル回数：' + c.cancelCount + '回　|　' : '') + '来店回数：' + c.visitCount + '回　|　最終来店：' + formatDate(c.lastVisit.date) + '</div>' +
+          householdHtml(idx) + '<div class="karte-date">' + (c.cancelCount ? 'キャンセル回数：' + c.cancelCount + '回　|　' : '') + '来店回数：' + c.visitCount + '回　|　最終来店：' + formatDate(c.lastVisit.date) + '</div>' +
         '</div>' +
       '</div>' +
       '<div style="display:flex; flex-direction:column; gap:8px; align-items:flex-end;">' +
