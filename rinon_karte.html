@@ -1235,6 +1235,8 @@ function timeKey(t, empty) {
 }
 // GASの許可リストに 'ワンちゃんふりがな' を追加したら true にする
 var DOG_YOMI_EDIT = true;
+// GASの許可リストに '予備の電話番号' を追加したら true にする
+var SPARE_PHONE_EDIT = true;
 function dogYomiOf(c) {
   var y = (c.profile && c.profile['ワンちゃんふりがな']) ? String(c.profile['ワンちゃんふりがな']).trim() : '';
   if (y) return y;
@@ -1465,7 +1467,7 @@ function filterCustomers() {
     if (missFilter === 'vac' && !missVac(c)) return false;
     if (missFilter === 'addr' && !missAddr(c)) return false;
     if (phoneSearch) {
-      var phs = (c.phones && c.phones.length) ? c.phones : [c.phone || (c.profile && c.profile['電話番号'])];
+      var phs = ((c.phones && c.phones.length) ? c.phones : [c.phone || (c.profile && c.profile['電話番号'])]).concat([c.profile && c.profile['予備の電話番号']]);
       if (phs.some(function(ph) { return String(ph || '').replace(/[０-９]/g, function(ch) { return String.fromCharCode(ch.charCodeAt(0) - 65248); }).replace(/[^0-9]/g, '').indexOf(qDigits) !== -1; })) return true;
     }
     // ひらがなで入れても、カタカナ・漢字の名前やよみがなに当たるようにそろえて比べる
@@ -3710,6 +3712,7 @@ function openProfileEdit(idx) {
     row('ワンちゃんの名前', inp('pe-dog', c.dog)) +
     (DOG_YOMI_EDIT ? row('ワンちゃんのふりがな', inp('pe-dogyomi', p['ワンちゃんふりがな'], 'ひらがな（あいうえお順・検索に使います）')) : '') +
     row('飼い主ふりがな', inp('pe-yomi', p['飼い主ふりがな'], 'ひらがな')) +
+    (SPARE_PHONE_EDIT ? row('予備の電話番号', inp('pe-phone2', p['予備の電話番号'], '家族・職場など（ハイフンなしでOK）')) : '') +
     row('犬種', peSelectHtml('pe-breed', 'pr-breed', p['犬種'] || '')) +
     row('ミックスの内訳（ミックスの場合）', inp('pe-mix', p['ミックス詳細'], '例）チワワ×トイプードル')) +
     row('体重', peSelectHtml('pe-weight', 'pr-weight', p['体重'] || '')) +
@@ -3731,7 +3734,7 @@ function saveProfileEdit() {
   var birth = g('pe-birth'), bm = birth.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   var birthText = bm ? bm[1] + '年' + parseInt(bm[2], 10) + '月' + parseInt(bm[3], 10) + '日' : '';
   var want = {
-    '飼い主さまのお名前': g('pe-owner'), 'ワンちゃんのお名前': g('pe-dog'), 'ワンちゃんふりがな': (DOG_YOMI_EDIT ? g('pe-dogyomi') : undefined), '飼い主ふりがな': g('pe-yomi'), '犬種': g('pe-breed'), 'ミックス詳細': g('pe-mix'), '体重': g('pe-weight'),
+    '飼い主さまのお名前': g('pe-owner'), 'ワンちゃんのお名前': g('pe-dog'), 'ワンちゃんふりがな': (DOG_YOMI_EDIT ? g('pe-dogyomi') : undefined), '飼い主ふりがな': g('pe-yomi'), '予備の電話番号': (SPARE_PHONE_EDIT ? g('pe-phone2') : undefined), '犬種': g('pe-breed'), 'ミックス詳細': g('pe-mix'), '体重': g('pe-weight'),
     '性別': g('pe-gender'), 'ワンちゃんの生年月日': birthText, '毛の色': g('pe-color'), '家でのふだんの性格': g('pe-pers'),
     '病歴・現在の治療（選択肢）必須 ': g('pe-med'), 'メールアドレス': g('pe-mail')
   };
@@ -4126,6 +4129,8 @@ function phonesHtml(c, idx) {
     var info = (c.mergedInfo || []).filter(function(x) { return x.phone === ph; })[0];
     return '<div>' + formatPhone(ph) + ' <button type="button" class="btn btn-light btn-sm" style="padding:2px 9px; font-size:11px; margin-left:6px;" onclick="copyPhone(\'' + salesEsc(formatPhone(ph)) + '\', this)">📋 コピー</button>' + (info && info.id ? ' <a href="javascript:void(0)" style="font-size:10px;color:#C06060;" onclick="unmergePhone(\'' + salesEsc(info.id) + '\', ' + idx + ')">統合を解除</a>' : '') + '</div>';
   }).join('');
+  var sp = String((c.profile && c.profile['予備の電話番号']) || '').trim();
+  if (sp) h += '<div><span style="font-size:11px;color:#7AAAC0;">予備</span> ' + formatPhone(sp) + ' <button type="button" class="btn btn-light btn-sm" style="padding:2px 9px; font-size:11px; margin-left:6px;" onclick="copyPhone(\'' + salesEsc(formatPhone(sp)) + '\', this)">📋 コピー</button></div>';
   return h + '<div style="margin-top:4px;"><a href="javascript:void(0)" style="font-size:11px;color:#1A6FA8;" onclick="openMergeDialog(' + idx + ')">👥 別の電話番号のカルテを統合する</a></div>';
 }
 function saveMergeNow(canon, merged, then) {
