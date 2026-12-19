@@ -1412,7 +1412,9 @@ function renderList(data) {
 // ===== 未入力の子を探す（ワクチン接種日・住所）=====
 var missFilter = '';
 // 狂犬病・混合のどちらか一方でも入っていればOK（両方空のときだけ未入力）
-function missVac(c) { var p = c.profile || {}; return VAC_DEFS.every(function(d) { return !vacGiven(p, d); }); }
+// 狂犬病ワクチンの証明書がない人は「証明なし」にチェック（未入力とは別に扱う）
+function rabiesNoCert(p) { return String((p && p['狂犬病ワクチン証明']) || '').trim() === 'なし'; }
+function missVac(c) { var p = c.profile || {}; return VAC_DEFS.every(function(d) { return !vacGiven(p, d) && !(d.field === '狂犬病ワクチン接種日' && rabiesNoCert(p)); }); }
 function missAddr(c) { return !String((c.profile || {})['住所'] || '').trim(); }
 function setMissFilter(m) { missFilter = (missFilter === m) ? '' : m; filterCustomers(); }
 function renderMissFilter() {
@@ -3315,13 +3317,34 @@ function vacTagFor(c) {
 function vacItemHtml(c, d) {
   var p = c.profile || {};
   var st = vacStatusOf(p, d);
-  return '<div class="info-item"><div class="info-label">' + d.label + 'ワクチン接種日' + vacTag(st) + '</div>' + vacInput(c, d.field, vacGiven(p, d)) +
-    '<div style="font-size:11px;color:#7AAAC0;margin-top:3px;">' + (st ? '期限：' + salesEsc(st.expiry.replace(/-/g, '/')) + '（接種日から1年）' : '日付を入れると、期限が自動で出ます') + '</div></div>';
+  var noCert = d.field === '狂犬病ワクチン接種日';
+  var ncHtml = '';
+  if (noCert && c.firstRowNum) {
+    var on = rabiesNoCert(p);
+    ncHtml = '<label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:#0C447C;cursor:pointer;"><input type="checkbox" style="width:18px;height:18px;" ' + (on ? 'checked ' : '') + 'onchange="saveRabiesNoCert(' + c.firstRowNum + ', this)">狂犬病ワクチンの証明なし</label>';
+  }
+  return '<div class="info-item"><div class="info-label">' + d.label + 'ワクチン接種日' + vacTag(st) + (noCert && rabiesNoCert(p) ? '<span class="vac-tag ng">証明なし</span>' : '') + '</div>' + vacInput(c, d.field, vacGiven(p, d)) +
+    '<div style="font-size:11px;color:#7AAAC0;margin-top:3px;">' + (st ? '期限：' + salesEsc(st.expiry.replace(/-/g, '/')) + '（接種日から1年）' : '日付を入れると、期限が自動で出ます') + '</div>' + ncHtml + '</div>';
 }
 function vacInput(c, field, val) {
   if (!c.firstRowNum) return '<div class="info-value" style="color:#B0B0B0;">初回データがないため入力できません</div>';
   var v = String(val || '').trim().replace(/\//g, '-').replace(/-(\d)(?=-|$)/g, '-0$1');
   return '<input type="date" class="memo-box" style="min-height:auto;padding:8px 12px;" value="' + salesEsc(v) + '" onchange="saveVaccine(' + c.firstRowNum + ', \'' + field + '\', this)">';
+}
+function saveRabiesNoCert(row, el) {
+  var cust = customers.filter(function(c) { return c.firstRowNum === row; })[0];
+  var val = el.checked ? 'なし' : '';
+  var p = new URLSearchParams();
+  p.set('action', 'saveProfileField'); p.set('secret', DELETE_SECRET); p.set('row', String(row)); p.set('field', '狂犬病ワクチン証明'); p.set('value', val);
+  el.disabled = true;
+  fetch(FIRST_API_URL, { method: 'POST', body: p }).then(function(r) { return r.json(); }).then(function(res) {
+    el.disabled = false;
+    if (res && res.success) {
+      if (cust) cust.profile['狂犬病ワクチン証明'] = val;
+      renderMissFilter();
+      if (currentKarteIdx !== null && customers[currentKarteIdx] === cust) setTimeout(function() { showKarte(currentKarteIdx, true); }, 400);
+    } else { el.checked = !el.checked; alert('保存に失敗しました：' + ((res && res.error) || '不明なエラー')); }
+  }).catch(function() { el.disabled = false; el.checked = !el.checked; alert('保存に失敗しました（通信エラー）'); });
 }
 function saveVaccine(row, field, el) {
   var cust = customers.filter(function(c) { return c.firstRowNum === row; })[0];
