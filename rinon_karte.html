@@ -1700,14 +1700,20 @@ function setCalStatus(status) {
   if (calMode === 'range' && !endDate) { alert('終了日を選択してください'); return; }
   if (calMode === 'range' && endDate < date) { alert('終了日は開始日より後を選択してください'); return; }
 
-  var label = status === '解除'
-    ? (calMode === 'range' ? date + ' 〜 ' + endDate + ' の設定を解除' : date + ' の設定を解除')
-    : (calMode === 'range' ? date + ' 〜 ' + endDate + ' を「' + status + '」に設定' : date + ' を「' + status + '」に設定');
+  var rangeText = calMode === 'range' ? date + ' 〜 ' + endDate : date;
+  var label = status === '解除' ? rangeText + ' の設定を解除'
+    : status === '平日枠' ? rangeText + ' を「平日と同じ時間割（1時間刻み）」に変更'
+    : status === '平日枠解除' ? rangeText + ' の「平日と同じ時間割」を解除（土日祝の時間割に戻す）'
+    : rangeText + ' を「' + status + '」に設定';
   if (!confirm(label + 'します。よろしいですか？')) return;
 
   var url = FIRST_API_URL + '?action=setStatus&secret=rinon2026&date=' + date;
   if (endDate) url += '&endDate=' + endDate;
-  if (status === '解除') {
+  if (status === '平日枠解除') {
+    fetch(url + '&status=' + encodeURIComponent('平日枠') + '&remove=1')
+      .then(function() { alert('解除しました！（土日祝の時間割に戻りました）'); })
+      .catch(function() { alert('エラーが発生しました。'); });
+  } else if (status === '解除') {
     var requests = [
       fetch(url + '&status=' + encodeURIComponent('満員') + '&remove=1'),
       fetch(url + '&status=' + encodeURIComponent('休業') + '&remove=1'),
@@ -4817,6 +4823,14 @@ function saveBodyNow(uid) {
         <button onclick="setCalStatus('休業')" style="flex:1; padding:12px 6px; background:#F1F5F9; color:#64748B; border:1px solid #CBD5E1; border-radius:8px; font-size:14px; cursor:pointer;">休業</button>
         <button onclick="setCalStatus('他店')" style="flex:1; padding:12px 6px; background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; border-radius:8px; font-size:14px; cursor:pointer;">他店</button>
         <button onclick="setCalStatus('解除')" style="flex:1; padding:12px 6px; background:#E8F6FE; color:#0C447C; border:1px solid #B3D9F5; border-radius:8px; font-size:14px; cursor:pointer;">解除</button>
+      </div>
+      <div style="border-top:1px dashed #D0E8F8; margin-top:14px; padding-top:12px;">
+        <div style="font-size:13px; font-weight:700; color:#0C447C; margin-bottom:3px;">🕘 土日祝を平日と同じ時間割にする</div>
+        <div style="font-size:11.5px; color:#7AAAC0; line-height:1.7; margin-bottom:8px;">土日祝は基本 9:00・12:30・15:30 の3枠ですが、部分カットなど短い予約の日は、上で選んだ日を平日と同じ1時間刻みにできます（前後30分のバッファーつき）。その日だけ変わります。</div>
+        <div style="display:flex; gap:8px;">
+          <button onclick="setCalStatus('平日枠')" style="flex:2; padding:12px 6px; background:#E6F7EE; color:#1E7A4D; border:1px solid #B5E3CB; border-radius:8px; font-size:14px; cursor:pointer;">平日の時間割にする</button>
+          <button onclick="setCalStatus('平日枠解除')" style="flex:1; padding:12px 6px; background:#F1F5F9; color:#64748B; border:1px solid #CBD5E1; border-radius:8px; font-size:14px; cursor:pointer;">元に戻す</button>
+        </div>
       </div>
     </div>
     <div style="background:#fff; border:1px solid #D0E8F8; border-radius:14px; padding:18px;">
