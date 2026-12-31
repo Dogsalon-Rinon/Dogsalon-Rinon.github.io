@@ -432,7 +432,7 @@ textarea { resize: vertical; min-height: 80px; line-height: 1.7; }
 
       <div class="form-group">
         <div class="form-label">ご要望 <span class="optional">任意</span></div>
-        <textarea name="request" placeholder="気になることがあればご記入ください"></textarea>
+        <textarea name="request" placeholder="気になることがあればご記入ください（お友だちのご紹介の方は、ご紹介者のお名前もお書きください）"></textarea>
       </div>
       <div class="form-card form-group">
         <div class="form-label">メールアドレス <span class="required" id="emailRequiredMark">必須</span></div>
@@ -530,10 +530,10 @@ document.getElementById('birthday_day').addEventListener('change', calcAge);
   document.getElementById('reserveDate').max = maxY + '-' + maxM + '-' + maxD;
 })();
 
-// 冬キャンペーン（〜2026-12-31）の表示切替
+// 冬キャンペーン（〜2027-02-28）の表示切替
 (function() {
   var d = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-  if (d <= '2026-12-31') { var w = document.getElementById('winterCare'); if (w) w.style.display = 'block'; }
+  if (d <= '2027-02-28') { var w = document.getElementById('winterCare'); if (w) w.style.display = 'block'; }
 })();
 
 function updateMenuValue() {

@@ -425,10 +425,10 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbykTK5aALpy4ZPwwZGUdRj1
   document.getElementById('reserveDate').max = maxY + '-' + maxM + '-' + maxD;
 })();
 
-// 冬キャンペーン（〜2026-12-31）の表示切替
+// 冬キャンペーン（〜2027-02-28）の表示切替
 (function() {
   var d = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-  if (d <= '2026-12-31') { var w = document.getElementById('winterCare'); if (w) w.style.display = 'block'; }
+  if (d <= '2027-02-28') { var w = document.getElementById('winterCare'); if (w) w.style.display = 'block'; }
 })();
 
 function updateMenuValue() {
